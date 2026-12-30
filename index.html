@@ -414,7 +414,7 @@ const CONFIG = {
   email: "hello@cambridgeadminfix.co.uk", // your business mailbox
   legal: "Jess Zhu trading as Cambridge Admin Fix",
   smoothWeekPrice: 695,
-  gaId: ""   // Google Analytics measurement ID, e.g. "G-XXXXXXXXXX". Empty = no tracking, no cookie banner.
+  gaId: "GTM-W9N6FV2G"   // Google tag ID from Google Analytics. Empty = no tracking, no cookie banner.
 };
 /* -------------------------------------- */
 
@@ -504,9 +504,10 @@ $("audit-form").addEventListener("submit", e => {
 function loadGA() {
   if (!CONFIG.gaId || window.gtag) return;
   const t = document.createElement("script"); t.async = true;
-  t.src = "https://www.googletagmanager.com/gtag/js?id=" + CONFIG.gaId; document.head.appendChild(t);
+  const isTag = CONFIG.gaId.startsWith("GTM-");   // Google's current tag format; older IDs start with G-
+  t.src = "https://www.googletagmanager.com/" + (isTag ? "gtm.js" : "gtag/js") + "?id=" + CONFIG.gaId; document.head.appendChild(t);
   window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
-  gtag("js", new Date()); gtag("config", CONFIG.gaId, { anonymize_ip: true });
+  gtag("js", new Date()); if (!isTag) gtag("config", CONFIG.gaId);
 }
 if (CONFIG.gaId) {
   const box = $("consent"), choice = localStorage.getItem("consent");
