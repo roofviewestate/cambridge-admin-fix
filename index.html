@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backroom — AI that does the admin for Cambridge businesses</title>
+<meta name="description" content="Fixed-price AI setup for Cambridge businesses. Enquiries answered, bookings sorted, invoices chased. Built in a week, yours to keep.">
+<style>
+  :root {
+    --paper: #f6f4ee;
+    --card: #ffffff;
+    --ink: #15150f;
+    --muted: #5f5e55;
+    --line: #e2dfd4;
+    --accent: #c8f43a;
+    --accent-ink: #1c2400;
+    --dark: #14150f;
+    --radius: 18px;
+    --wrap: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 17px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { line-height: 1.08; letter-spacing: -0.025em; margin: 0; font-weight: 650; }
+  h1 { font-size: clamp(2.6rem, 6.2vw, 4.9rem); }
+  h2 { font-size: clamp(1.9rem, 3.8vw, 3rem); }
+  h3 { font-size: 1.2rem; letter-spacing: -0.01em; }
+  p { margin: 0; }
+  a { color: inherit; }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 24px; }
+  section { padding: 96px 0; }
+  .eyebrow {
+    font: 600 0.78rem/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+    margin-bottom: 18px; display: block;
+  }
+  .lede { font-size: 1.2rem; color: var(--muted); max-width: 34em; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 22px; border-radius: 999px; border: 1px solid var(--ink);
+    background: var(--ink); color: var(--paper); font-weight: 600; font-size: 1rem;
+    text-decoration: none; cursor: pointer; transition: transform .15s ease, background .15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.lime { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  :focus-visible { outline: 3px solid #3b5bff; outline-offset: 3px; }
+
+  /* Nav */
+  header.nav {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--paper) 86%, transparent);
+    backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
+  }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+  .brand { font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+  .brand i { width: 14px; height: 14px; border-radius: 4px; background: var(--accent); border: 1.5px solid var(--ink); display: inline-block; }
+  .nav nav { display: flex; align-items: center; gap: 28px; }
+  .nav nav a:not(.btn) { text-decoration: none; color: var(--muted); font-size: 0.95rem; }
+  .nav nav a:not(.btn):hover { color: var(--ink); }
+  .nav .btn { padding: 10px 18px; font-size: 0.92rem; }
+
+  /* Hero */
+  .hero { padding: 84px 0 96px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 56px; align-items: center; }
+  .hero h1 em { font-style: normal; background: linear-gradient(transparent 62%, var(--accent) 62%); }
+  .hero .lede { margin: 26px 0 34px; }
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .trust { margin-top: 30px; display: flex; gap: 22px; flex-wrap: wrap; color: var(--muted); font-size: 0.93rem; }
+  .trust span::before { content: "✓"; margin-right: 7px; color: var(--ink); font-weight: 700; }
+
+  /* Live demo card */
+  .demo {
+    background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+    box-shadow: 0 30px 60px -30px rgba(20,20,10,.28); overflow: hidden;
+  }
+  .demo-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); font-size: 0.82rem; color: var(--muted); }
+  .demo-bar b { color: var(--ink); font-weight: 600; }
+  .live { display: inline-flex; align-items: center; gap: 7px; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2fbf4f; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .demo-body { padding: 20px 18px 8px; min-height: 330px; }
+  .bubble { border-radius: 16px; padding: 13px 15px; font-size: 0.95rem; max-width: 92%; }
+  .bubble small { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; letter-spacing: .02em; }
+  .bubble.in { background: #f0eee6; }
+  .bubble.out { background: var(--dark); color: #f3f2ea; margin: 12px 0 0 auto; }
+  .bubble.out small { color: var(--accent); }
+  .caret::after { content: "▍"; animation: pulse 1s infinite; margin-left: 1px; }
+  .steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 7px; }
+  .steps li { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; color: var(--muted); opacity: .35; transition: opacity .3s, color .3s; }
+  .steps li::before { content: ""; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--line); flex: none; transition: all .3s; }
+  .steps li.done { opacity: 1; color: var(--ink); }
+  .steps li.done::before { background: var(--accent); border-color: var(--ink); content: "✓"; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+  .demo-foot { padding: 12px 18px 16px; display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); border-top: 1px solid var(--line); }
+  .demo-foot b { color: var(--ink); }
+
+  /* Chores */
+  .chores-grid { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .chore { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; transition: transform .2s, box-shadow .2s; }
+  .chore:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -28px rgba(20,20,10,.35); }
+  .chore .before { font-size: 0.86rem; color: var(--muted); text-decoration: line-through; text-decoration-color: #c9c5b6; margin: 10px 0 12px; }
+  .chore .after { font-size: 0.97rem; }
+  .tag { display: inline-block; font: 600 0.72rem/1 ui-monospace, Menlo, monospace; background: var(--accent); color: var(--accent-ink); padding: 6px 9px; border-radius: 6px; margin-bottom: 16px; }
+
+  /* Calculator */
+  .dark { background: var(--dark); color: #f3f2ea; }
+  .dark .eyebrow, .dark .lede { color: #a9a899; }
+  .calc { margin-top: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: stretch; }
+  .sliders { display: grid; gap: 34px; align-content: center; }
+  .slider label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; color: #d8d7ca; }
+  .slider output { font-size: 1.5rem; font-weight: 650; color: #fff; letter-spacing: -0.02em; }
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
+  .result { background: var(--accent); color: var(--accent-ink); border-radius: 24px; padding: 36px; display: grid; gap: 22px; }
+  .result .big { font-size: clamp(2.8rem, 6vw, 4.4rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+  .result .row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; border-top: 1.5px solid rgba(28,36,0,.2); padding-top: 20px; }
+  .result .row b { display: block; font-size: 1.6rem; letter-spacing: -0.03em; }
+  .result small { font-size: 0.8rem; opacity: .75; }
+
+  /* Steps */
+  .how { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--ink); }
+  .how div { padding: 28px 28px 8px 0; }
+  .how div + div { padding-left: 28px; border-left: 1px solid var(--line); }
+  .how .n { font: 600 0.8rem/1 ui-monospace, Menlo, monospace; color: var(--muted); margin-bottom: 44px; display: block; }
+  .how p { color: var(--muted); margin-top: 10px; font-size: 0.98rem; }
+
+  /* Pricing */
+  .plans { margin-top: 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: stretch; }
+  .plan { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 30px; display: flex; flex-direction: column; }
+  .plan.pop { background: var(--dark); color: #f3f2ea; border-color: var(--dark); position: relative; }
+  .plan.pop .muted { color: #a9a899; }
+  .badge { position: absolute; top: 18px; right: 18px; background: var(--accent); color: var(--accent-ink); font-size: 0.72rem; font-weight: 700; padding: 6px 10px; border-radius: 999px; }
+  .price { font-size: 2.9rem; font-weight: 700; letter-spacing: -0.04em; margin: 18px 0 2px; }
+  .price span { font-size: 1rem; font-weight: 500; letter-spacing: 0; opacity: .7; }
+  .muted { color: var(--muted); font-size: 0.93rem; }
+  .plan ul { list-style: none; padding: 0; margin: 24px 0 28px; display: grid; gap: 11px; font-size: 0.95rem; flex: 1; }
+  .plan li { padding-left: 26px; position: relative; }
+  .plan li::before { content: "→"; position: absolute; left: 0; opacity: .55; }
+  .plan .btn { justify-content: center; }
+  .plan.pop .btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+  /* Why + FAQ */
+  .two { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 64px; }
+  .why { display: grid; gap: 22px; margin-top: 34px; }
+  .why div { border-left: 3px solid var(--accent); padding-left: 16px; }
+  .why p { color: var(--muted); font-size: 0.96rem; margin-top: 4px; }
+  details { border-bottom: 1px solid var(--line); padding: 20px 0; }
+  details:first-of-type { border-top: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-weight: 400; font-size: 1.4rem; line-height: 1; transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { color: var(--muted); margin-top: 12px; max-width: 42em; }
+
+  /* Contact */
+  .contact { background: var(--card); border: 1px solid var(--line); border-radius: 28px; padding: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+  form { display: grid; gap: 14px; }
+  form label { font-size: 0.85rem; font-weight: 600; display: grid; gap: 6px; }
+  input[type=text], input[type=email], textarea {
+    font: inherit; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); width: 100%;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  .form-note { font-size: 0.82rem; color: var(--muted); }
+
+  footer { padding: 40px 0 56px; color: var(--muted); font-size: 0.86rem; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 28px; }
+
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    section { padding: 68px 0; }
+    .hero .wrap, .calc, .two, .contact { grid-template-columns: 1fr; }
+    .chores-grid, .plans, .how { grid-template-columns: 1fr; }
+    .how div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+    .how .n { margin-bottom: 18px; }
+    .nav nav a:not(.btn) { display: none; }
+    .contact { padding: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><i></i><span data-brand>Backroom</span></a>
+    <nav>
+      <a href="#chores">What I take on</a>
+      <a href="#calculator">Savings</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">Questions</a>
+      <a class="btn" href="#contact">Free chore audit</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">AI setup for Cambridge businesses</span>
+      <h1>Your business, <em>minus the admin.</em></h1>
+      <p class="lede">I set up AI that answers enquiries, books appointments, sends quotes and chases invoices, so you can get back to the work you actually charge for. Fixed price. Live in a week.</p>
+      <div class="cta-row">
+        <a class="btn" href="#contact">Book a free 20-minute chore audit</a>
+        <a class="btn ghost" href="#pricing">See fixed prices</a>
+      </div>
+      <div class="trust">
+        <span>Fixed price, agreed up front</span>
+        <span>You own everything</span>
+        <span>No tech skills needed</span>
+      </div>
+    </div>
+
+    <div class="demo" aria-label="Illustrative demo of an enquiry being handled automatically">
+      <div class="demo-bar"><span class="live"><b id="d-biz">Riverside Plumbing</b> · inbox</span><span id="d-time">Tue 21:47</span></div>
+      <div class="demo-body">
+        <div class="bubble in"><small id="d-from">New enquiry</small><span id="d-msg"></span></div>
+        <div class="bubble out" id="d-out" hidden><small>Drafted reply · sent in your voice</small><span id="d-reply"></span></div>
+        <ul class="steps" id="d-steps"></ul>
+      </div>
+      <div class="demo-foot"><span>Illustrative demo</span><span>Handled in <b id="d-secs">0s</b> · you did nothing</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="chores">
+  <div class="wrap">
+    <span class="eyebrow">What I take on</span>
+    <h2 class="reveal">Hand over the jobs nobody wants.</h2>
+    <p class="lede reveal" style="margin-top:18px">Each one is set up around the tools you already use: your inbox, calendar, phone and accounting software. Nothing new to learn.</p>
+    <div class="chores-grid">
+      <article class="chore reveal"><span class="tag">ENQUIRIES</span><h3>Replies in minutes, day or night</h3><p class="before">Answering the same five questions every evening</p><p class="after">New enquiries get a helpful reply in your tone, with prices and availability, and you approve anything unusual.</p></article>
+      <article class="chore reveal"><span class="tag">BOOKINGS</span><h3>A calendar that fills itself</h3><p class="before">Phone tag, reschedules and no-shows</p><p class="after">Customers pick a slot, get reminders, and can move it themselves. Your diary stays accurate.</p></article>
+      <article class="chore reveal"><span class="tag">QUOTES</span><h3>Quotes out before the kettle boils</h3><p class="before">Typing up quotes on Sunday night</p><p class="after">Speak or type a few notes and a tidy, branded quote is ready to send.</p></article>
+      <article class="chore reveal"><span class="tag">INVOICES</span><h3>Polite chasing, on autopilot</h3><p class="before">Awkward "just checking in" emails</p><p class="after">Overdue invoices get friendly, firm reminders on a schedule you choose, until they are paid.</p></article>
+      <article class="chore reveal"><span class="tag">REVIEWS</span><h3>More reviews, every one answered</h3><p class="before">Forgetting to ask happy customers</p><p class="after">A review request goes out after each job, and replies are drafted for you to approve.</p></article>
+      <article class="chore reveal"><span class="tag">PAPERWORK</span><h3>Receipts, rotas and reports sorted</h3><p class="before">Shoeboxes and spreadsheets</p><p class="after">Photos of receipts become bookkeeping entries. Weekly numbers land in your inbox on Monday.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="calculator">
+  <div class="wrap">
+    <span class="eyebrow">Savings calculator</span>
+    <h2 class="reveal">What is the admin really costing you?</h2>
+    <p class="lede reveal" style="margin-top:18px">Move the sliders. This assumes I take back half of your admin time, which is a cautious starting point.</p>
+    <div class="calc">
+      <div class="sliders">
+        <div class="slider">
+          <label for="hrs">Hours a week you spend on admin <output id="hrs-out">8 hrs</output></label>
+          <input type="range" id="hrs" min="1" max="25" value="8">
+        </div>
+        <div class="slider">
+          <label for="rate">What an hour of your time is worth <output id="rate-out">£35</output></label>
+          <input type="range" id="rate" min="15" max="100" step="5" value="35">
+        </div>
+      </div>
+      <div class="result" aria-live="polite">
+        <div><small>Estimated value handed back each year</small><div class="big" id="r-money">£6,720</div></div>
+        <div class="row">
+          <div><b id="r-hours">192 hrs</b><small>back in your year</small></div>
+          <div><b id="r-payback">5 weeks</b><small>for the Smooth Week package to pay for itself</small></div>
+        </div>
+        <small>An estimate, based on 48 working weeks. Your audit gives you a real figure.</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <span class="eyebrow">How it works</span>
+    <h2 class="reveal">Three steps. One week.</h2>
+    <div class="how">
+      <div class="reveal"><span class="n">01 · FREE</span><h3>Chore audit</h3><p>Twenty minutes, on a call or over a coffee in Cambridge. You tell me what eats your week. I tell you what can go, and what it will cost.</p></div>
+      <div class="reveal"><span class="n">02 · DAYS 1–7</span><h3>I build it</h3><p>I set everything up inside the tools you already have and test it with real examples from your business. You carry on as normal.</p></div>
+      <div class="reveal"><span class="n">03 · HANDOVER</span><h3>You run it</h3><p>A one-hour walkthrough, a plain-English guide, and two weeks of tweaks included. No lock-in. It is yours.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" style="padding-top:0">
+  <div class="wrap">
+    <span class="eyebrow">Fixed packages</span>
+    <h2 class="reveal">One price. No hourly meter.</h2>
+    <div class="plans">
+      <div class="plan reveal">
+        <h3>Quick Fix</h3>
+        <div class="price">£295</div>
+        <p class="muted">One chore, gone.</p>
+        <ul>
+          <li>One workflow set up end to end</li>
+          <li>Live within 5 working days</li>
+          <li>30-minute handover</li>
+          <li>7 days of tweaks</li>
+        </ul>
+        <a class="btn ghost" href="#contact" data-plan="Quick Fix">Start with one</a>
+      </div>
+      <div class="plan pop reveal">
+        <span class="badge">Most popular</span>
+        <h3>Smooth Week</h3>
+        <div class="price">£695</div>
+        <p class="muted">Your three biggest time-wasters, sorted.</p>
+        <ul>
+          <li>Three workflows working together</li>
+          <li>Live within 7 working days</li>
+          <li>One-hour team walkthrough</li>
+          <li>Plain-English guide for your team</li>
+          <li>14 days of tweaks</li>
+        </ul>
+        <a class="btn" href="#contact" data-plan="Smooth Week">Get my week back</a>
+      </div>
+      <div class="plan reveal">
+        <h3>Care Plan</h3>
+        <div class="price">£149<span> / month</span></div>
+        <p class="muted">Someone on call when things change.</p>
+        <ul>
+          <li>Monthly check and tune-up</li>
+          <li>One new small automation a month</li>
+          <li>Same-week fixes</li>
+          <li>Cancel any time</li>
+        </ul>
+        <a class="btn ghost" href="#contact" data-plan="Care Plan">Add ongoing care</a>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:18px">Any software subscriptions are paid by you directly, usually £20–£40 a month, and I will tell you exactly which before we start.</p>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:0">
+  <div class="wrap two">
+    <div>
+      <span class="eyebrow">Why work with me</span>
+      <h2 class="reveal">Local, small, and straight with you.</h2>
+      <div class="why">
+        <div><h3>One person, not an agency</h3><p>You deal with me from first call to handover. No account managers.</p></div>
+        <div><h3>Based in Cambridge</h3><p>I can come to your shop, surgery or van. Seeing how you work beats any questionnaire.</p></div>
+        <div><h3>You stay in control</h3><p>AI drafts, you decide. Anything unusual waits for your approval.</p></div>
+      </div>
+    </div>
+    <div>
+      <span class="eyebrow">Questions</span>
+      <details open><summary>Do I need to be good with computers?</summary><p>No. If you can use email and a phone, you can use what I build. It runs inside tools you already know.</p></details>
+      <details><summary>Will customers know they are talking to AI?</summary><p>That is your call. Most owners have replies drafted for a quick approval at first, then let routine ones send automatically once they trust it.</p></details>
+      <details><summary>Is my customer data safe?</summary><p>I use business-grade tools that do not train on your data, and I only connect what each workflow needs. You get a one-page summary of what is connected and how to switch it off.</p></details>
+      <details><summary>What if it gets something wrong?</summary><p>Anything involving money, complaints or a question it has not seen before is routed to you rather than answered. The tweak period is there to tune this to your business.</p></details>
+      <details><summary>What do I need to pay for afterwards?</summary><p>Only the software subscriptions, paid by you directly. There is no ongoing fee to me unless you choose the Care Plan.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="contact" style="padding-top:0">
+  <div class="wrap">
+    <div class="contact">
+      <div>
+        <span class="eyebrow">Free chore audit</span>
+        <h2>Tell me the job you hate most.</h2>
+        <p class="lede" style="margin-top:18px">I will reply within one working day with whether it can be automated, roughly how much time it would save, and a fixed price.</p>
+        <p style="margin-top:26px">Prefer email? <a id="mail-link" href="#"></a></p>
+      </div>
+      <form id="audit-form">
+        <label>Your name <input type="text" name="name" required autocomplete="name"></label>
+        <label>Business <input type="text" name="business" required autocomplete="organization"></label>
+        <label>Email <input type="email" name="email" required autocomplete="email"></label>
+        <label>The chore you would love to never do again <textarea name="chore" required></textarea></label>
+        <button class="btn" type="submit">Send my chore</button>
+        <p class="form-note" id="form-note">This opens your email app with the message ready to send.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="year"></span> <span data-brand>Backroom</span> · <span id="legal"></span></span>
+    <span>Cambridge, UK</span>
+  </div>
+</footer>
+
+<script>
+/* ---- Edit these before going live ---- */
+const CONFIG = {
+  brand: "Backroom",                       // working name, change freely
+  email: "hello@backroomcambridge.co.uk", // your business mailbox
+  legal: "Backroom Cambridge",             // add your full name here: "Your Name trading as Backroom"
+  smoothWeekPrice: 695
+};
+/* -------------------------------------- */
+
+document.querySelectorAll("[data-brand]").forEach(e => e.textContent = CONFIG.brand);
+document.getElementById("legal").textContent = CONFIG.legal;
+document.getElementById("year").textContent = new Date().getFullYear();
+const mail = document.getElementById("mail-link");
+mail.textContent = CONFIG.email; mail.href = "mailto:" + CONFIG.email;
+
+/* Hero demo */
+const scenes = [
+  { biz: "Riverside Plumbing", time: "Tue 21:47", from: "New enquiry · website form",
+    msg: "Hi, our boiler's making a banging noise. Any chance someone could look this week? CB4.",
+    reply: "Hi Sam, sorry to hear that. We can be with you Thursday 8–10am or Friday 1–3pm. A diagnostic visit is £75. Which suits?",
+    steps: ["Enquiry read and understood", "Two free slots found in your diary", "Reply sent in your voice", "Job card created for Thursday"] },
+  { biz: "Mill Road Dental", time: "Sat 07:12", from: "New message · WhatsApp",
+    msg: "Need to move my check-up on Monday, sorry! Anything later in the week?",
+    reply: "No problem, Priya. I've moved you to Wednesday at 4:20pm with Dr Shah. You'll get a reminder the day before.",
+    steps: ["Patient matched to booking", "Appointment moved", "Freed slot offered to waiting list", "Reminder scheduled"] },
+  { biz: "Fen Builders", time: "Fri 17:03", from: "Invoice #2041 · 14 days overdue",
+    msg: "Invoice for the kitchen extension (£2,480) has not been paid.",
+    reply: "Hi Tom, hope the new kitchen is treating you well. A quick nudge that invoice 2041 is now due. Here's the payment link.",
+    steps: ["Overdue invoice spotted", "Friendly reminder sent", "Payment link attached", "Follow-up set for 7 days"] }
+];
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function type(el, text, speed) {
+  if (reduced) { el.textContent = text; return; }
+  el.classList.add("caret"); el.textContent = "";
+  for (const ch of text) { el.textContent += ch; await sleep(speed); }
+  el.classList.remove("caret");
+}
+async function play(s) {
+  $("d-biz").textContent = s.biz; $("d-time").textContent = s.time; $("d-from").textContent = s.from;
+  $("d-out").hidden = true; $("d-reply").textContent = ""; $("d-secs").textContent = "0s";
+  $("d-steps").innerHTML = s.steps.map(t => `<li>${t}</li>`).join("");
+  const t0 = performance.now();
+  const tick = setInterval(() => $("d-secs").textContent = Math.round((performance.now() - t0) / 1000) + "s", 250);
+  await type($("d-msg"), s.msg, 18);
+  await sleep(500);
+  const items = [...$("d-steps").children];
+  items[0].classList.add("done"); await sleep(600);
+  items[1].classList.add("done"); await sleep(500);
+  $("d-out").hidden = false;
+  await type($("d-reply"), s.reply, 14);
+  items[2].classList.add("done"); await sleep(600);
+  items[3].classList.add("done");
+  clearInterval(tick);
+}
+(async () => {
+  let i = 0;
+  if (reduced) { play(scenes[0]); return; }
+  while (true) { await play(scenes[i++ % scenes.length]); await sleep(3800); }
+})();
+
+/* Calculator */
+const gbp = n => "£" + Math.round(n).toLocaleString("en-GB");
+function calc() {
+  const h = +$("hrs").value, r = +$("rate").value;
+  const saved = h * 0.5;                       // half of admin time
+  $("hrs-out").textContent = h + " hrs";
+  $("rate-out").textContent = "£" + r;
+  $("r-hours").textContent = Math.round(saved * 48) + " hrs";
+  $("r-money").textContent = gbp(saved * 48 * r);
+  const weeks = Math.ceil(CONFIG.smoothWeekPrice / (saved * r));
+  $("r-payback").textContent = weeks + (weeks === 1 ? " week" : " weeks");
+}
+$("hrs").addEventListener("input", calc); $("rate").addEventListener("input", calc); calc();
+
+/* Package buttons prefill the form */
+document.querySelectorAll("[data-plan]").forEach(b => b.addEventListener("click", () => {
+  const t = document.querySelector("textarea[name=chore]");
+  if (!t.value) t.value = "Interested in: " + b.dataset.plan + "\n\n";
+}));
+
+/* Contact form -> email app */
+$("audit-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const body = `Name: ${f.get("name")}\nBusiness: ${f.get("business")}\nEmail: ${f.get("email")}\n\nChore:\n${f.get("chore")}`;
+  location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent("Chore audit: " + f.get("business"))}&body=${encodeURIComponent(body)}`;
+  $("form-note").textContent = "Your email app should have opened. If not, write to " + CONFIG.email + ".";
+});
+
+/* Scroll reveal */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+</script>
+</body>
+</html>
