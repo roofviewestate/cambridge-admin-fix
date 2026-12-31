@@ -1,0 +1,34 @@
+name: Deploy site and daily video feed
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 6 * * *"   # every day at 06:30 UTC: releases that day's video into the feed
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the video feed
+        run: python3 videos/build_feed.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
