@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "30 6 * * *"   # every day at 06:30 UTC: releases that day's video into the feed
+    - cron: "5 7,12,17 * * *"   # 07:05, 12:05 and 17:05 UTC: releases the day's three videos into the feed, one at a time
   workflow_dispatch:
 
 permissions:

@@ -10,16 +10,20 @@ from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = "https://cambridgeadminfix.co.uk/videos/"
-today = datetime.datetime.now(datetime.timezone.utc).date()
+now = datetime.datetime.now(datetime.timezone.utc)
+SLOT_HOURS = {1: 7, 2: 12, 3: 17}   # UTC release time for each of the day's three videos
+
+
+def release(v):
+    return datetime.datetime.combine(datetime.date.fromisoformat(v["date"]), datetime.time(SLOT_HOURS.get(v.get("slot", 1), 7)), datetime.timezone.utc)
 
 videos = json.load(open(os.path.join(HERE, "videos.json")))
-live = [v for v in videos
-        if datetime.date.fromisoformat(v["date"]) <= today and os.path.exists(os.path.join(HERE, v["file"]))]
-live.sort(key=lambda v: v["date"], reverse=True)
+live = [v for v in videos if release(v) <= now and os.path.exists(os.path.join(HERE, v["file"]))]
+live.sort(key=release, reverse=True)
 
 items = []
 for v in live[:20]:
-    when = datetime.datetime.combine(datetime.date.fromisoformat(v["date"]), datetime.time(6, 30), datetime.timezone.utc)
+    when = release(v)
     url = BASE + v["file"]
     size = os.path.getsize(os.path.join(HERE, v["file"]))
     items.append(f"""  <item>
@@ -43,4 +47,4 @@ feed = f"""<?xml version="1.0" encoding="UTF-8"?>
 </rss>
 """
 open(os.path.join(HERE, "feed.xml"), "w").write(feed)
-print(f"feed.xml: {len(items)} items live as of {today} ({len(videos)} known)")
+print(f"feed.xml: {len(items)} items live as of {now:%Y-%m-%d %H:%M} UTC ({len(videos)} known)")
